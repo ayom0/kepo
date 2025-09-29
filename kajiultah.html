@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Happy Birthday 🎉</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #ffb6f9, #ffd5ec);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    .hidden { display: none; }
+    .btn {
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #ff4da6;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      transition: transform 0.2s ease, background 0.3s ease;
+    }
+    .btn:hover { background: #e60073; transform: scale(1.1); }
+    #congrats {
+      font-size: 28px;
+      font-weight: bold;
+      color: #ff0080;
+      animation: pop 1s ease infinite alternate;
+    }
+    @keyframes pop { from { transform: scale(1); } to { transform: scale(1.2); color: #ff3399; } }
+    canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #slideshowSection {
+      width: 100%; max-width: 800px; overflow: hidden; position: relative; margin-top: 40px; z-index: 2;
+    }
+    .slide-track { display: flex; width: calc(270px * 20); animation: scroll 20s linear infinite; }
+    .slide {
+      width: 250px; height: 250px; margin: 0 10px; object-fit: cover;
+      border-radius: 16px; background: white; box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+      transition: transform 0.6s ease, box-shadow 0.6s ease;
+      animation: float 3s ease-in-out infinite;
+    }
+    .slide:hover { transform: scale(1.1) rotate(3deg); box-shadow: 0 12px 25px rgba(255,0,150,0.5); }
+    @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+    @keyframes scroll { 0%{transform:translateX(0);}100%{transform:translateX(-50%);} }
+    #lyrics {
+      position: absolute; top: 8%; width: 100%; text-align: center;
+      font-size: 30px; font-weight: bold; color: #ff0080;
+      z-index: 3; pointer-events: none;
+      text-shadow: 2px 2px 8px rgba(255,0,120,0.6),0 0 20px rgba(255,255,255,0.8);
+      transition: opacity 0.6s ease-in-out; opacity: 0;
+      animation: glowText 2s ease-in-out infinite alternate;
+    }
+    @keyframes glowText { from { text-shadow: 0 0 10px #ff4da6, 0 0 20px #ff80bf; } to { text-shadow: 0 0 20px #ff1a75, 0 0 40px #ff99cc; } }
+    #envelope {
+      position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%) scale(0);
+      width: 150px; cursor: pointer; z-index: 5; opacity: 0;
+      transition: transform 0.8s ease, opacity 0.8s ease;
+    }
+    #envelope.show { opacity: 1; transform: translateX(-50%) scale(1); animation: bounce 1s infinite; }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.1);} }
+    #message {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.5);
+      background: #fff0f6; border: 2px solid #ff4da6; padding: 20px; border-radius: 12px;
+      font-size: 24px; font-weight: bold; color: #d6006b;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3); opacity: 0; z-index: 6;
+      transition: all 0.8s ease; max-width: 80%;
+    }
+    #message.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    #videoBtn { z-index: 7; }
+  </style>
+</head>
+<body>
+  <!-- Quiz -->
+  <div id="quiz">
+    <div id="q1"><h2>Pertanyaan 1: Sudah makan belum?</h2><button class="btn" onclick="nextQuestion(1)">A. sudah</button><button class="btn" onclick="nextQuestion(1)">B. pakai nanya</button></div>
+    <div id="q2" class="hidden"><h2>Pertanyaan 2: jadi balik malang?</h2><button class="btn" onclick="nextQuestion(2)">A. jadi</button><button class="btn" onclick="nextQuestion(2)">B. pasti</button></div>
+    <div id="q3" class="hidden"><h2>Pertanyaan 3: hari ini hari spesial buat kamu?</h2><button class="btn" onclick="nextQuestion(3)">A. iyaa dong</button><button class="btn" onclick="nextQuestion(3)">B. yes sir</button></div>
+    <div id="q4" class="hidden"><h2>Pertanyaan 4: Gimana mood hari ini ?</h2><button class="btn" onclick="finishQuiz()">A. Baik banget</button><button class="btn" onclick="finishQuiz()">B. Bagus banget</button></div>
+  </div>
+
+  <!-- Animasi Selamat -->
+  <div id="celebration" class="hidden"><h2 id="congrats">🎉 Selamat! Jawaban kamu benar semua 🎉</h2><canvas id="confetti"></canvas></div>
+
+  <!-- Tombol Klaim Hadiah -->
+  <div id="claim" class="hidden"><h2>Siap buka hadiahmu? 🎁</h2><button class="btn" onclick="showSlideshow()">Klaim Hadiah 🎁</button></div>
+
+  <!-- 🎁 Slideshow -->
+  <div id="slideshowSection" class="hidden">
+    <div id="lyrics"></div>
+    <div class="slide-track">
+      <img class="slide" src="assets/noBG/1.png"><img class="slide" src="assets/noBG/2.png"><img class="slide" src="assets/noBG/3.png"><img class="slide" src="assets/noBG/4.png"><img class="slide" src="assets/noBG/5.png"><img class="slide" src="assets/noBG/6.png"><img class="slide" src="assets/noBG/7.png"><img class="slide" src="assets/noBG/8.png"><img class="slide" src="assets/noBG/9.png"><img class="slide" src="assets/noBG/10.png">
+    </div>
+    <audio id="backsound" src="assets/happy-birthday-357371.mp3" autoplay loop></audio>
+  </div>
+
+  <!-- Amplop & Pesan -->
+  <img id="envelope" class="hidden" src="assets/11.png" alt="envelope">
+  <div id="message" class="hidden"></div>
+  <button id="videoBtn" class="btn hidden" onclick="downloadVideo()">📺 Lihat Video</button>
+
+  <!-- 🎈 Balon -->
+  <canvas id="balloons"></canvas>
+
+  <script>
+    function nextQuestion(num) {
+      document.getElementById("q" + num).classList.add("hidden");
+      const next = document.getElementById("q" + (num + 1));
+      if (next) next.classList.remove("hidden");
+    }
+
+    function finishQuiz() {
+      document.getElementById("quiz").classList.add("hidden");
+      document.getElementById("celebration").classList.remove("hidden");
+      startConfetti();
+      setTimeout(() => {
+        document.getElementById("celebration").classList.add("hidden");
+        document.getElementById("claim").classList.remove("hidden");
+        stopConfetti();
+      }, 3000);
+    }
+
+    function showSlideshow() {
+      document.getElementById("claim").classList.add("hidden");
+      document.getElementById("slideshowSection").classList.remove("hidden");
+      const audio = document.getElementById("backsound");
+      audio.play();
+
+      const lyrics = [
+        "Selamat ulang tahun",
+        "Selamat ulang tahun",
+        "Selamat ulang tahun, Maziya Milkha",
+        "Semoga panjang umur",
+        "Semoga sehat selalu",
+        "Semoga makin sabar, dan jangan marah-marah",
+        "Semoga bahagia",
+        "Semoga ketawa terus",
+        "Semoga keterima di ITB😆",
+        "🎂🎉"
+      ];
+      let idx = 0;
+      const lyricEl = document.getElementById("lyrics");
+      const lyricInterval = setInterval(() => {
+        lyricEl.style.opacity = 0;
+        setTimeout(() => {
+          lyricEl.textContent = lyrics[idx];
+          lyricEl.style.opacity = 1;
+          idx++;
+          if (idx >= lyrics.length) {
+            clearInterval(lyricInterval);
+            setTimeout(() => {
+              const envelope = document.getElementById("envelope");
+              envelope.classList.remove("hidden");
+              envelope.classList.add("show");
+            }, 5000);
+          }
+        }, 600);
+      }, 2500);
+    }
+
+    // Klik amplop dengan animasi ketikan
+    document.getElementById("envelope").addEventListener("click", () => {
+      const msg = document.getElementById("message");
+      msg.classList.remove("hidden");
+      msg.classList.add("show");
+
+      const fullText = "💌 Selamat ulang tahun, Maziya Milkha! Semoga bahagia selalu 🎉";
+      msg.textContent = "";
+
+      let i = 0;
+      function typeWriter() {
+        if (i < fullText.length) {
+          msg.textContent += fullText.charAt(i);
+          i++;
+          setTimeout(typeWriter, 80);
+        } else {
+          // Setelah ketikan selesai, tunggu 5 detik lalu munculkan tombol video
+          setTimeout(() => {
+            document.getElementById("videoBtn").classList.remove("hidden");
+          }, 5000);
+        }
+      }
+      typeWriter();
+    });
+
+    // Fungsi untuk download video
+    function downloadVideo() {
+      const link = document.createElement("a");
+      link.href = "assets/vidioucapan.mp4";
+      link.download = "vidioucapan.mp4";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    /* Confetti & Balon tetap sama */
+    let confettiCanvas, ctx, confettiParticles = [], confettiInterval;
+    function startConfetti() {
+      confettiCanvas = document.getElementById("confetti");
+      ctx = confettiCanvas.getContext("2d");
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      confettiParticles = [];
+      for (let i = 0; i < 100; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          r: Math.random() * 6 + 4,
+          d: Math.random() * 10 + 10,
+          color: `hsl(${Math.random()*360},100%,50%)`,
+          tilt: Math.random() * 10 - 10
+        });
+      }
+      confettiInterval = setInterval(drawConfetti, 20);
+    }
+    function drawConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        ctx.beginPath();
+        ctx.fillStyle = p.color;
+        ctx.ellipse(p.x, p.y, p.r, p.r/2, p.tilt, 0, 2 * Math.PI);
+        ctx.fill();
+      });
+      updateConfetti();
+    }
+    function updateConfetti() {
+      confettiParticles.forEach(p => {
+        p.y += p.d * 0.2;
+        if (p.y > confettiCanvas.height) {
+          p.y = -10;
+          p.x = Math.random() * confettiCanvas.width;
+        }
+      });
+    }
+    function stopConfetti() {
+      clearInterval(confettiInterval);
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    const balloonCanvas = document.getElementById("balloons");
+    const bctx = balloonCanvas.getContext("2d");
+    balloonCanvas.width = window.innerWidth;
+    balloonCanvas.height = window.innerHeight;
+    let balloons = [];
+    function createBalloon() {
+      const colors = ["#ff4da6","#ffcc00","#00ccff","#66ff66","#ff6666"];
+      return {
+        x: Math.random() * balloonCanvas.width,
+        y: balloonCanvas.height + 50,
+        r: Math.random() * 20 + 20,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speed: Math.random() * 1 + 0.5,
+        sway: Math.random() * 2,
+        angle: Math.random() * Math.PI * 2
+      };
+    }
+    function drawBalloons() {
+      bctx.clearRect(0, 0, balloonCanvas.width, balloonCanvas.height);
+      balloons.forEach((b, i) => {
+        b.y -= b.speed;
+        b.angle += 0.02;
+        b.x += Math.sin(b.angle) * b.sway;
+        bctx.beginPath();
+        bctx.moveTo(b.x, b.y);
+        bctx.lineTo(b.x, b.y+b.r*2);
+        bctx.strokeStyle="#555";
+        bctx.stroke();
+        bctx.beginPath();
+        bctx.ellipse(b.x, b.y, b.r*0.8, b.r, 0, 0, 2*Math.PI);
+        bctx.fillStyle=b.color;
+        bctx.fill();
+        if (b.y + b.r < 0) {
+          balloons[i] = createBalloon();
+          balloons[i].y = balloonCanvas.height+50;
+        }
+      });
+    }
+    for (let i=0;i<30;i++){balloons.push(createBalloon());}
+    setInterval(drawBalloons,30);
+    window.addEventListener("resize",()=>{balloonCanvas.width=window.innerWidth;balloonCanvas.height=window.innerHeight;});
+  </script>
+</body>
+</html>
